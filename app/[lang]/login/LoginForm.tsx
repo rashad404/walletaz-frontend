@@ -54,7 +54,7 @@ export default function LoginForm({ returnUrl: initialReturnUrl, partnerApp, app
 
   // 2FA state
   const [requires2FA, setRequires2FA] = useState(false);
-  const [twoFactorUserId, setTwoFactorUserId] = useState<number | null>(null);
+  const [twoFactorChallenge, setTwoFactorChallenge] = useState<string | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const [twoFactorAuthMethod, setTwoFactorAuthMethod] = useState<string | null>(null);
 
@@ -126,9 +126,9 @@ export default function LoginForm({ returnUrl: initialReturnUrl, partnerApp, app
       }
 
       // Check if 2FA is required
-      if (data.status === 'requires_2fa' && data.data?.user_id) {
+      if (data.status === 'requires_2fa' && data.data?.challenge_token) {
         setRequires2FA(true);
-        setTwoFactorUserId(data.data.user_id);
+        setTwoFactorChallenge(data.data.challenge_token);
         setTwoFactorAuthMethod(data.data.auth_method || 'email');
         return;
       }
@@ -183,7 +183,7 @@ export default function LoginForm({ returnUrl: initialReturnUrl, partnerApp, app
         credentials: 'include',
         body: JSON.stringify({
           code: twoFactorCode,
-          user_id: twoFactorUserId,
+          challenge_token: twoFactorChallenge,
           auth_method: twoFactorAuthMethod,
           is_oauth_flow: isOAuthFlow
         })
@@ -248,9 +248,9 @@ export default function LoginForm({ returnUrl: initialReturnUrl, partnerApp, app
       }
 
       // Check if 2FA is required
-      if (data.status === 'requires_2fa' && data.data?.user_id) {
+      if (data.status === 'requires_2fa' && data.data?.challenge_token) {
         setRequires2FA(true);
-        setTwoFactorUserId(data.data.user_id);
+        setTwoFactorChallenge(data.data.challenge_token);
         setTwoFactorAuthMethod(data.data.auth_method || 'phone');
         return;
       }
@@ -385,7 +385,7 @@ export default function LoginForm({ returnUrl: initialReturnUrl, partnerApp, app
                   type="button"
                   onClick={() => {
                     setRequires2FA(false);
-                    setTwoFactorUserId(null);
+                    setTwoFactorChallenge(null);
                     setTwoFactorCode('');
                     setTwoFactorAuthMethod(null);
                     setError('');
@@ -679,7 +679,7 @@ export default function LoginForm({ returnUrl: initialReturnUrl, partnerApp, app
                   type="button"
                   onClick={() => {
                     setRequires2FA(false);
-                    setTwoFactorUserId(null);
+                    setTwoFactorChallenge(null);
                     setTwoFactorCode('');
                     setTwoFactorAuthMethod(null);
                     setError('');

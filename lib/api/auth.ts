@@ -46,8 +46,10 @@ export interface AuthResponse {
   status: string;
   message?: string;
   data?: {
-    user: User;
-    token: string;
+    user?: User;
+    token?: string;
+    challenge_token?: string;
+    auth_method?: string;
     return_url?: string;
   };
 }

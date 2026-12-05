@@ -2,7 +2,7 @@
 
 import { setSessionToken } from '@/lib/session';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ShieldCheck, Loader2, ArrowRight, AlertCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -13,7 +13,8 @@ function TwoFactorContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const userId = searchParams.get('user_id');
+  const handoffRead = useRef(false);
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const returnUrl = searchParams.get('return_url');
   // auth_method tells us how user authenticated (google, facebook, telegram, email, phone)
   const authMethod = searchParams.get('auth_method') || searchParams.get('provider');
@@ -37,12 +38,15 @@ function TwoFactorContent() {
     return errorMessages[code] || t('auth.errors.loginFailed');
   };
 
-  // Redirect if no user_id
+  // Consume the handoff from the fragment, never from a user ID.
   useEffect(() => {
-    if (!userId) {
-      router.push('/login');
-    }
-  }, [userId, router]);
+    if (handoffRead.current) return;
+    handoffRead.current = true;
+    const token = new URLSearchParams(window.location.hash.slice(1)).get('challenge_token');
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    if (!token) router.push('/login');
+    else setChallengeToken(token);
+  }, [router]);
 
   // 2FA verification handler
   const handle2FASubmit = async (e: React.FormEvent) => {
@@ -60,7 +64,7 @@ function TwoFactorContent() {
         credentials: 'include', // Include cookies for session
         body: JSON.stringify({
           code: twoFactorCode,
-          user_id: parseInt(userId || '0', 10),
+          challenge_token: challengeToken,
           auth_method: authMethod || undefined,
           is_oauth_flow: isOAuthFlow || false
         })
@@ -121,7 +125,7 @@ function TwoFactorContent() {
     }
   };
 
-  if (!userId) {
+  if (!challengeToken) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
         <div className="text-center">

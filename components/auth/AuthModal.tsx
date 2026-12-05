@@ -69,6 +69,13 @@ export default function AuthModal({
 
       const data = await response.json();
 
+      if (response.ok && data.status === 'requires_2fa' && data.data?.challenge_token) {
+        const returnUrl = sessionStorage.getItem('return_url') || window.location.pathname;
+        router.push(`/auth/2fa?return_url=${encodeURIComponent(returnUrl)}&auth_method=email#challenge_token=${encodeURIComponent(data.data.challenge_token)}`);
+        onClose();
+        return;
+      }
+
       if (response.ok && data.status === 'success') {
         // Store auth token
         if (data.data?.token) {

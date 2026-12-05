@@ -63,10 +63,10 @@ export default function TelegramLogin({returnUrl, variant = 'default'}: {returnU
       }
 
       // Check if 2FA is required
-      if (data.status === 'requires_2fa' && data.user_id) {
+      if (data.status === 'requires_2fa' && data.challenge_token) {
         const authMethod = data.auth_method || 'telegram';
         const returnUrlParam = data.return_url || returnUrl || '/dashboard';
-        router.push(`/${locale}/auth/2fa?user_id=${data.user_id}&return_url=${encodeURIComponent(returnUrlParam)}&auth_method=${authMethod}`);
+        router.push(`/${locale}/auth/2fa?return_url=${encodeURIComponent(returnUrlParam)}&auth_method=${authMethod}#challenge_token=${encodeURIComponent(data.challenge_token)}`);
         return;
       }
 

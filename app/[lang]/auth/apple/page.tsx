@@ -14,17 +14,18 @@ export default function AppleCallback() {
   const [needsCode, setNeedsCode] = useState(false);
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const flow = useRef<{code: string; verifier: string} | null>(null);
+  const challenge = useRef<string | null>(null);
   const complete = async (otp?: string) => {
     setBusy(true); setError('');
     try {
       if (!flow.current) throw new Error('failed');
-      const response = await fetch(`${APPLE_API}/auth/apple/exchange`, {
+      const response = await fetch(`${APPLE_API}/auth/${challenge.current ? '2fa/verify' : 'apple/exchange'}`, {
         method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'},
-        body: JSON.stringify({...flow.current, code_verifier: flow.current.verifier, two_factor_code: otp}),
+        body: JSON.stringify(challenge.current ? {challenge_token: challenge.current, code: otp} : {...flow.current, code_verifier: flow.current.verifier}),
       });
       const result = await response.json();
       if (!response.ok) {setError(otp ? 'invalidCode' : 'failed'); return;}
-      if (result.status === 'requires_2fa') {setNeedsCode(true); return;}
+      if (result.status === 'requires_2fa') {challenge.current = result.data.challenge_token; setNeedsCode(true); return;}
       if (!result.data?.token) throw new Error('failed');
       const target = new URL(result.data.return_url, window.location.origin);
       if (target.origin !== window.location.origin) throw new Error('failed');
