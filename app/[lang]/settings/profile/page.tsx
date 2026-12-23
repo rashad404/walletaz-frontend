@@ -39,6 +39,7 @@ export default function ProfileSettingsPage() {
     email: '',
     countryCode: '994',
     phone: '',
+    dateOfBirth: '',
     timezone: 'Asia/Baku'
   });
 
@@ -99,6 +100,7 @@ export default function ProfileSettingsPage() {
             email: data.data.email || '',
             countryCode: countryCode,
             phone: localPhone,
+            dateOfBirth: data.data.date_of_birth?.slice(0,10) || '',
             timezone: data.data.timezone || 'Asia/Baku'
           });
         }
@@ -155,6 +157,9 @@ export default function ProfileSettingsPage() {
       const fullPhone = formData.phone ? `${formData.countryCode}${formData.phone}` : '';
       formDataToSend.append('phone', fullPhone);
       formDataToSend.append('timezone', formData.timezone);
+      if (!user.id_verified_at && formData.dateOfBirth !== (user.date_of_birth?.slice(0,10) || '')) {
+        formDataToSend.append('date_of_birth', formData.dateOfBirth);
+      }
 
       if (avatarFile) {
         formDataToSend.append('avatar', avatarFile);
@@ -181,6 +186,7 @@ export default function ProfileSettingsPage() {
           email: updatedUser.email || '',
           countryCode: countryCode,
           phone: localPhone,
+          dateOfBirth: updatedUser.date_of_birth?.slice(0,10) || '',
           timezone: updatedUser.timezone || 'Asia/Baku'
         });
 
@@ -452,6 +458,17 @@ export default function ProfileSettingsPage() {
                   {`Phone number must be ${currentCountry.minLength === currentCountry.maxLength ? currentCountry.minLength : `${currentCountry.minLength}-${currentCountry.maxLength}`} digits`}
                 </p>
               )}
+            </div>
+
+            <div>
+              <label htmlFor="birth-date" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                {locale==='az'?'Doğum tarixi':locale==='ru'?'Дата рождения':'Date of birth'}
+              </label>
+              <input id="birth-date" type="date" min="1900-01-01" max={new Date().toISOString().slice(0,10)}
+                value={formData.dateOfBirth} disabled={!!user.id_verified_at}
+                onChange={e=>setFormData({...formData,dateOfBirth:e.target.value})}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:text-white" />
+              {errors.date_of_birth&&<p role="alert" className="text-sm text-red-600">{errors.date_of_birth}</p>}
             </div>
 
             {/* Timezone */}
