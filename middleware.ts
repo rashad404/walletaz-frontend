@@ -9,12 +9,14 @@ export async function middleware(request: NextRequest) {
   const protocol = request.headers.get('x-forwarded-proto')?.split(',')[0] || request.nextUrl.protocol.replace(':', '');
   const publicUrl = new URL(request.nextUrl.pathname + request.nextUrl.search, `${protocol}://${host}`);
   const pathname = publicUrl.pathname;
+  // Redirects go to the address the browser used, not Next's listen address.
+  const external = (url: URL) => { url.protocol = publicUrl.protocol; url.host = publicUrl.host; return url; };
   if (pathname.includes('_next') || pathname.includes('/api/') || pathname.includes('.')) return NextResponse.next();
 
   if (pathname.startsWith('/login-shell/')) {
     if (!request.nextUrl.search) return NextResponse.next();
     const clean = request.nextUrl.clone(); clean.search = '';
-    const response = NextResponse.redirect(clean);
+    const response = NextResponse.redirect(external(clean));
     response.headers.set('Cache-Control', 'private, no-store');
     return response;
   }
@@ -86,7 +88,7 @@ export async function middleware(request: NextRequest) {
     url.pathname = `${locale === 'az' ? '' : `/${locale}`}/login`;
     url.search = '';
     url.searchParams.set('return_url', publicUrl.href);
-    const response = NextResponse.redirect(url);
+    const response = NextResponse.redirect(external(url));
     response.headers.set('Cache-Control', 'private, no-store');
     return response;
   }
@@ -95,7 +97,7 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = `/${locale}${path === '/' ? '' : path}`;
     url.searchParams.delete('hl');
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(external(url));
   }
 
   const requestHeaders = new Headers(request.headers);
